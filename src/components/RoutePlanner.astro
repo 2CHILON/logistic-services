@@ -1,0 +1,78 @@
+---
+// The land outline is drawn once at build time and repeated on each side, so a
+// route over the Pacific can run off one edge without a break.
+import { places } from '../data/ports.ts';
+import { landPath } from '../lib/landmap.ts';
+import { MAP } from '../lib/routing.ts';
+const modes = [['sea', 'Sea'], ['air', 'Air'], ['road', 'Road']];
+---
+<section class="planner" id="route" aria-labelledby="route-title">
+  <div class="panel">
+    <h2 id="route-title">See the route before you book it</h2>
+    <form data-part="form">
+      <label>From
+        <select name="from">{places.map((p) => <option value={p.id} selected={p.id === 'shanghai'}>{p.name}</option>)}</select>
+      </label>
+      <label>To
+        <select name="to">{places.map((p) => <option value={p.id} selected={p.id === 'rotterdam'}>{p.name}</option>)}</select>
+      </label>
+      <fieldset>
+        <legend class="sr-only">Travel by</legend>
+        {modes.map(([id, name]) => <label class="mode"><input type="radio" name="mode" value={id} checked={id === 'sea'} /><span>{name}</span></label>)}
+      </fieldset>
+      <label class="check" data-part="suez" hidden><input type="checkbox" name="avoidSuez" /> Avoid the Suez Canal</label>
+    </form>
+    <div aria-live="polite">
+      <div data-part="result" hidden>
+        <p class="days" data-part="days"></p>
+        <p class="distance" data-part="distance"></p>
+        <p class="note" data-part="note"></p>
+        <a class="button" data-part="quote" href="/quote">Get a price for this route</a>
+      </div>
+      <p data-part="message">The planner needs JavaScript. You can still <a href="/quote">ask us for a quote</a>.</p>
+    </div>
+  </div>
+  <svg data-part="map" viewBox={`0 0 ${MAP.width} ${MAP.height}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label="Map of the chosen route">
+    <defs><path id="land" d={landPath()} /></defs>
+    {[-1, 0, 1].map((n) => <use href="#land" x={n * MAP.width} class="land" />)}
+    <path data-part="line" class="line" pathLength="1" />
+    <g data-part="from"><circle /><text>&nbsp;</text></g>
+    <g data-part="to"><circle /><text>&nbsp;</text></g>
+  </svg>
+</section>
+
+<script>
+  import { startPlanner } from '../scripts/planner.ts';
+  startPlanner(document.querySelector<HTMLElement>('.planner')!);
+</script>
+
+<style>
+  .planner { --edge: max(var(--gutter), calc((100vw - 82rem) / 2 + var(--gutter))); scroll-margin-top: -1rem; display: grid; grid-template-columns: calc(var(--edge) + 25rem) 1fr; min-height: 44rem; background: var(--sea-deep); color: #fff; }
+  .panel { padding: clamp(3rem, 6vw, 5rem) clamp(1.5rem, 3vw, 3rem) clamp(3rem, 6vw, 5rem) var(--edge); }
+  form { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; margin-block: 2rem; }
+  fieldset { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 4px; box-shadow: inset 0 0 0 1.5px #7fb0b7; overflow: hidden; }
+  .mode { position: relative; }
+  .mode input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .mode span { display: block; padding: 0.7rem; text-align: center; }
+  .mode input:checked + span { background: #fff; color: var(--ink); }
+  .mode input:focus-visible + span { outline: 3px solid var(--crane); outline-offset: -3px; }
+  .check { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.6rem; }
+  [hidden] { display: none !important; }
+  .days { font-size: clamp(2.4rem, 4vw, 3.4rem); font-weight: 720; font-stretch: 118%; line-height: 1.1; letter-spacing: -0.02em; }
+  .distance { font-size: 1.25rem; margin-top: 0.25rem; }
+  .note { margin-block: 1rem 1.6rem; color: #c9dfe2; }
+  svg { width: 100%; height: 100%; min-height: 24rem; background: var(--sea-deep); }
+  .land { fill: #2c717b; }
+  .line { fill: none; stroke: #ff6a50; stroke-width: calc(var(--unit, 1) * 4px); stroke-linejoin: round; stroke-dasharray: 1; }
+  circle { r: calc(var(--unit, 1) * 7px); fill: #fff; stroke: #c93822; stroke-width: calc(var(--unit, 1) * 4px); }
+  text { font-size: calc(var(--unit, 1) * 17px); font-weight: 680; fill: #fff; paint-order: stroke; stroke: var(--sea-deep); stroke-width: calc(var(--unit, 1) * 5px); stroke-linejoin: round; transform: translate(calc(var(--unit, 1) * 14px), calc(var(--unit, 1) * -12px)); }
+  text:global(.left) { text-anchor: end; transform: translate(calc(var(--unit, 1) * -14px), calc(var(--unit, 1) * -12px)); }
+  @media (max-width: 60rem) {
+    .planner { grid-template-columns: 1fr; }
+    .panel { padding-inline: var(--gutter); }
+    svg { height: 26rem; }
+    /* Too narrow for labels at the side: one goes above its dot, one below. */
+    [data-part='from'] text, [data-part='to'] text { text-anchor: middle; transform: translate(0, calc(var(--unit, 1) * -18px)); }
+    [data-part='to'] text { transform: translate(0, calc(var(--unit, 1) * 30px)); }
+  }
+</style>
