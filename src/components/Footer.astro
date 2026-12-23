@@ -1,0 +1,29 @@
+---
+import { nav, site } from '../config/site.ts';
+---
+<footer>
+  <div class="wrap grid">
+    <div>
+      <p class="name">{site.name}</p>
+      <p>{site.hours}</p>
+    </div>
+    <ul>
+      <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
+      <li><a href={`tel:${site.phone.replace(/[^+\d]/g, '')}`}>{site.phone}</a></li>
+    </ul>
+    <ul>
+      {nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+      <li><a href="/quote">Get a quote</a></li>
+    </ul>
+  </div>
+</footer>
+
+<style>
+  footer { background: var(--ink); color: #dfe9ea; padding-block: 3.5rem; }
+  .grid { display: grid; grid-template-columns: 2fr 1.2fr 1fr; gap: 2rem; }
+  .name { font-size: 1.5rem; font-weight: 720; font-stretch: 116%; color: #fff; }
+  li + li { margin-top: 0.4rem; }
+  a { text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  @media (max-width: 40rem) { .grid { grid-template-columns: 1fr; } }
+</style>
