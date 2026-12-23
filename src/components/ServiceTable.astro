@@ -1,0 +1,42 @@
+---
+// Services side by side, so visitors can compare rather than read six cards.
+import { services } from '../data/services.ts';
+---
+<section class="section wrap" aria-labelledby="services-title">
+  <h2 id="services-title">Which service fits your load?</h2>
+  <p class="lead">Most jobs use two or three of these. We put them together and give you one price.</p>
+  <table>
+    <thead>
+      <tr><th scope="col">Service</th><th scope="col">Best for</th><th scope="col">Typical time</th><th scope="col">Typical load</th></tr>
+    </thead>
+    <tbody>
+      {services.map((s) => (
+        <tr>
+          <th scope="row"><a href={`/services#${s.id}`}>{s.name}</a></th>
+          <td>{s.bestFor}</td>
+          <td data-label="Typical time">{s.typicalTime}</td>
+          <td data-label="Typical load">{s.typicalLoad}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</section>
+
+<style>
+  .lead { margin-top: 1rem; }
+  table { width: 100%; margin-top: 3rem; border-collapse: collapse; text-align: left; }
+  thead th { padding-bottom: 0.75rem; font-size: 0.95rem; font-weight: 500; color: var(--ink-soft); }
+  tbody tr { border-top: 1px solid var(--line); }
+  tbody tr:last-child { border-bottom: 1px solid var(--line); }
+  tbody th, td { padding: 1.35rem 1.5rem 1.35rem 0; vertical-align: baseline; }
+  tbody th { font-size: clamp(1.25rem, 2vw, 1.6rem); font-weight: 700; font-stretch: 112%; }
+  tbody th a { text-decoration: none; }
+  tbody th a:hover { color: var(--cargo); text-decoration: underline; }
+  @media (max-width: 47.99rem) {
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    table, tbody { display: block; }
+    tbody tr { display: grid; gap: 0.3rem; padding-block: 1.25rem; }
+    tbody th, td { padding: 0; }
+    td[data-label]::before { content: attr(data-label) ': '; color: var(--ink-soft); }
+  }
+</style>
