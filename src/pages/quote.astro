@@ -1,0 +1,129 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../config/site.ts';
+import { places } from '../data/ports.ts';
+
+const modes = [['any', 'Whatever suits best'], ['sea', 'Sea'], ['air', 'Air'], ['road', 'Road'], ['rail', 'Rail']];
+// Rows of the consignment note, filled in as the visitor types.
+const note = [['from', 'From'], ['to', 'To'], ['mode', 'Travel by'], ['ready', 'Ready on'], ['goods', 'Goods'], ['weight', 'Weight'], ['pieces', 'Pieces'], ['name', 'Contact'], ['company', 'Company']];
+---
+<Base title="Get a quote" description="Tell us where your goods are, where they are going and roughly how much there is.">
+  <div class="wrap page-head">
+    <h1>Get a quote</h1>
+    <p class="lead">Fill in what you know. The note builds itself as you type, and you can print it for your records.</p>
+  </div>
+
+  <div class="wrap grid">
+    <form data-email={site.email}>
+      <fieldset>
+        <legend>The trip</legend>
+        <label>Collect from<input name="from" list="places" required autocomplete="off" /></label>
+        <label>Deliver to<input name="to" list="places" required autocomplete="off" /></label>
+        <label>Travel by<select name="mode">{modes.map(([id, name]) => <option value={id}>{name}</option>)}</select></label>
+        <label>Ready on<input name="ready" type="date" /></label>
+        <datalist id="places">{places.map((p) => <option value={p.name} />)}</datalist>
+      </fieldset>
+      <fieldset>
+        <legend>The goods</legend>
+        <label class="full">What are they?<input name="goods" required placeholder="For example, flat-pack furniture" /></label>
+        <label>Total weight in kg<input name="weight" type="number" min="1" inputmode="numeric" /></label>
+        <label>Pallets or pieces<input name="pieces" type="number" min="1" inputmode="numeric" /></label>
+        <label class="full">Anything we should know?<textarea name="notes" rows="3" placeholder="Fragile, needs cooling, tight delivery date"></textarea></label>
+      </fieldset>
+      <fieldset>
+        <legend>You</legend>
+        <label>Name<input name="name" required autocomplete="name" /></label>
+        <label>Company (optional)<input name="company" autocomplete="organization" /></label>
+      </fieldset>
+      <div class="full">
+        <button class="button">Write the email</button>
+        <p class="hint">This opens your email app with the request filled in. Nothing is sent until you press send there.</p>
+      </div>
+    </form>
+
+    <aside aria-label="Your consignment note">
+      <div class="note">
+        <div class="head"><strong>Consignment note</strong><span>Draft</span></div>
+        <dl>
+          {note.map(([id, label]) => <div class={id}><dt>{label}</dt><dd data-note={id}></dd></div>)}
+        </dl>
+      </div>
+      <button class="button plain" type="button" data-print>Print this note</button>
+    </aside>
+  </div>
+</Base>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('main form')!;
+  const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement;
+
+  // The route planner passes its choices along in the address.
+  const query = new URLSearchParams(location.search);
+  for (const name of ['from', 'to', 'mode']) {
+    const value = query.get(name);
+    if (value) field(name).value = value;
+  }
+  if (!field('mode').value) field('mode').value = 'any';
+
+  function read(name: string): string {
+    const input = field(name);
+    if (!input.value) return '';
+    if (input instanceof HTMLSelectElement) return input.selectedOptions[0]!.text;
+    if (name === 'weight') return `${Number(input.value).toLocaleString('en')} kg`;
+    if (name === 'ready') {
+      return new Date(`${input.value}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    return input.value.trim();
+  }
+
+  function update() {
+    for (const dd of document.querySelectorAll<HTMLElement>('[data-note]')) dd.textContent = read(dd.dataset.note!);
+  }
+  form.addEventListener('input', update);
+  update();
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const rows = [
+      ['Collect from', 'from'], ['Deliver to', 'to'], ['Travel by', 'mode'], ['Ready on', 'ready'], ['Goods', 'goods'],
+      ['Weight', 'weight'], ['Pallets or pieces', 'pieces'], ['Notes', 'notes'], ['Name', 'name'], ['Company', 'company'],
+    ].map(([label, name]) => [label, read(name!)]).filter(([, value]) => value);
+    const subject = `Quote request: ${read('from')} to ${read('to')}`;
+    const body = rows.map(([label, value]) => `${label}: ${value}`).join('\r\n');
+    location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  });
+  document.querySelector('[data-print]')!.addEventListener('click', () => print());
+</script>
+
+<style>
+  .grid { display: grid; grid-template-columns: 7fr 5fr; gap: clamp(2rem, 5vw, 5rem); align-items: start; padding-bottom: var(--section); }
+  form { display: grid; gap: 2.75rem; }
+  fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
+  legend { margin-bottom: 1rem; font-size: 1.35rem; font-weight: 700; font-stretch: 110%; }
+  label { min-width: 0; }
+  .full { grid-column: 1 / -1; }
+  .hint { margin-top: 0.9rem; color: var(--ink-soft); }
+  aside { position: sticky; top: calc(var(--header) + 1.5rem); }
+  .note { background: #fff; border: 2px solid var(--ink); }
+  .head { display: flex; justify-content: space-between; align-items: baseline; padding: 0.9rem 1rem; background: var(--crane); border-bottom: 2px solid var(--ink); }
+  .head strong { font-size: 1.2rem; font-weight: 740; font-stretch: 116%; }
+  dl { display: grid; grid-template-columns: 1fr 1fr; }
+  dl div { min-width: 0; min-height: 4.4rem; padding: 0.55rem 1rem; border-bottom: 1px solid var(--ink); }
+  dl div:nth-child(odd):not(.goods) { border-right: 1px solid var(--ink); }
+  dl .goods { grid-column: 1 / -1; }
+  dl .weight { border-right: 1px solid var(--ink) !important; }
+  dl .pieces { border-right: 0 !important; }
+  dl .name { border-right: 1px solid var(--ink); }
+  dl .company { border-right: 0 !important; }
+  dl .name, dl .company { border-bottom: 0; }
+  dt { font-size: 0.875rem; color: var(--ink-soft); }
+  dd { font-size: 1.1rem; font-weight: 660; overflow-wrap: anywhere; }
+  dl .from dd, dl .to dd { font-size: 1.4rem; font-stretch: 110%; line-height: 1.2; }
+  aside .button { margin-top: 1rem; }
+  @media (max-width: 60rem) { .grid { grid-template-columns: 1fr; } aside { position: static; } }
+  @media (max-width: 30rem) { fieldset { grid-template-columns: 1fr; } }
+  @media print {
+    :global(header), :global(footer), .page-head, form, aside .button { display: none !important; }
+    .grid { display: block; padding: 0; }
+  }
+</style>
