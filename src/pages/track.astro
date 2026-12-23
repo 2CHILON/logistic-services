@@ -1,0 +1,105 @@
+---
+import Base from '../layouts/Base.astro';
+import { shipments } from '../data/shipments.ts';
+import { container } from '../lib/artwork.ts';
+---
+<Base title="Track a shipment" description="Enter a shipment reference to see where it is and what happens next.">
+  <div class="wrap page-head">
+    <h1>Where is my shipment?</h1>
+    <form>
+      <label for="ref">Shipment reference</label>
+      <div class="row">
+        <input id="ref" name="ref" autocomplete="off" spellcheck="false" required />
+        <button class="button">Track</button>
+      </div>
+    </form>
+    <p class="samples">
+      This page shows sample shipments for now. Try{' '}
+      {shipments.map((s, i) => <>{i > 0 && (i === shipments.length - 1 ? ' or ' : ', ')}<a href={`/track?ref=${s.ref}`}>{s.ref}</a></>)}.
+    </p>
+  </div>
+
+  <section class="wrap result" aria-live="polite">
+    <p class="missing" hidden></p>
+    <div class="found" hidden>
+      <h2 data-field="status"></h2>
+      <p class="lead"><span data-field="goods"></span>, by <span data-field="mode"></span></p>
+      <div class="lane">
+        <span data-field="from"></span>
+        <div class="line"><svg viewBox="0 0 164 70" aria-hidden="true" set:html={container(0, 0)} /></div>
+        <span data-field="to"></span>
+      </div>
+      <ol></ol>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { findShipment, type Shipment } from '../data/shipments.ts';
+
+  const form = document.querySelector<HTMLFormElement>('main form')!;
+  const input = form.querySelector('input')!;
+  const missing = document.querySelector<HTMLElement>('.missing')!;
+  const found = document.querySelector<HTMLElement>('.found')!;
+  const stateName = { done: 'Done', now: 'Now', next: 'Expected' };
+
+  function element(tag: string, text: string, className = '') {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    el.className = className;
+    return el;
+  }
+
+  function show(ref: string) {
+    const shipment = findShipment(ref);
+    found.hidden = !shipment;
+    missing.hidden = Boolean(shipment);
+    if (!shipment) {
+      missing.textContent = `We have no shipment with the reference “${ref}”. Check it against your booking confirmation.`;
+      return;
+    }
+    for (const el of found.querySelectorAll<HTMLElement>('[data-field]')) {
+      const key = el.dataset.field as keyof Shipment;
+      el.textContent = key === 'mode' ? shipment.mode.toLowerCase() : String(shipment[key]);
+    }
+    found.querySelector<HTMLElement>('.line')!.style.setProperty('--progress', String(shipment.progress));
+    found.querySelector('ol')!.replaceChildren(...shipment.events.map((e) => {
+      const li = element('li', '', e.state);
+      li.append(element('span', e.when, 'when'), element('strong', e.what), element('span', e.where), element('span', stateName[e.state], 'state'));
+      return li;
+    }));
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const ref = input.value.trim();
+    if (!ref) return;
+    history.replaceState(null, '', `?${new URLSearchParams({ ref })}`);
+    show(ref);
+  });
+  const asked = new URLSearchParams(location.search).get('ref');
+  if (asked) { input.value = asked; show(asked); }
+</script>
+
+<style>
+  .page-head { padding-bottom: 2rem; }
+  form { max-width: 34rem; margin-top: 2.25rem; }
+  .row { display: flex; gap: 0.75rem; margin-top: 0.4rem; }
+  .row input { margin: 0; flex: 1; min-width: 0; }
+  .samples { margin-top: 1rem; color: var(--ink-soft); }
+  .result { min-height: 24rem; padding-bottom: var(--section); }
+  .missing, .found { padding-top: 2.5rem; border-top: 1px solid var(--line); }
+  .found .lead { margin-top: 0.75rem; }
+  .lane { display: flex; align-items: center; gap: 1.25rem; margin-block: 3rem; font-weight: 680; font-size: 1.15rem; }
+  .line { --progress: 0; position: relative; flex: 1; height: 4px; background: linear-gradient(var(--cargo), var(--cargo)) 0 / calc(var(--progress) * 100%) no-repeat var(--line); }
+  .line svg { position: absolute; bottom: 4px; left: calc(var(--progress) * (100% - 5.5rem)); width: 5.5rem; }
+  .found :global(ol li) { display: grid; grid-template-columns: 6rem 1.4fr 1fr 6rem; gap: 0.25rem 1.5rem; padding-block: 1rem; border-top: 1px solid var(--line); }
+  .found :global(.state) { text-align: right; }
+  .found :global(.next) { color: var(--ink-soft); }
+  .found :global(.next strong) { font-weight: 500; }
+  .found :global(.now) { background: #fbe9c4; box-shadow: -1rem 0 #fbe9c4, 1rem 0 #fbe9c4; }
+  @media (max-width: 40rem) {
+    .found :global(ol li) { grid-template-columns: 4.5rem 1fr; }
+    .found :global(ol li > :nth-child(n + 3)) { grid-column: 2; text-align: left; }
+  }
+</style>

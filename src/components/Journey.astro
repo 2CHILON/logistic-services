@@ -1,0 +1,109 @@
+---
+// The home page opening: one red container travels from a factory to a shop
+// as the visitor scrolls. The scene is a single wide SVG seen by a camera.
+import { legs, scene } from '../data/journey.ts';
+import { container, crane, factory, paint, plane, ship, shop, train, tree, truck, turbine, van, warehouse } from '../lib/artwork.ts';
+
+const { ground, water, quayA, quayB, width } = scene;
+
+// Rolling hills, repeated with slight variation so they never look tiled.
+const hills = (base: number, size: number, step: number) => {
+  let d = `M-200 600V${base}`;
+  for (let x = -200, i = 0; x < width; x += step, i++) d += `q${step / 2} ${-size * (0.7 + 0.5 * Math.sin(i * 1.9))} ${step} 0`;
+  return `${d}V600z`;
+};
+const hoist = `<path d="M10 -10h144v10H10z" fill="${paint.ink}"/>`;
+const trees = [780, 850, 1010, 1190, 1240, 1420, 6010, 6090, 6350, 6620, 6700, 7010, 8480, 8620, 8700, 8980, 9120];
+---
+<section class="journey" aria-label="How a shipment travels">
+  <div class="stage" data-part="stage">
+    <div class="view" data-part="view">
+      <svg data-part="svg" viewBox="0 -80 1200 680" preserveAspectRatio="xMinYMax slice" aria-hidden="true">
+        <g data-part="sun" transform="translate(980 330)"><circle r="46" fill="#fff6de" /></g>
+        <g data-part="far"><path d={hills(420, 170, 620)} fill="#a9cbc6" /></g>
+        <g data-part="world">
+          <path d={hills(480, 90, 430)} fill="#7fb09f" />
+          <rect x={quayA} y="435" width={quayB - quayA} height="165" fill="#8cc3cb" />
+          <g transform={`translate(0 ${ground})`}>
+            <Fragment set:html={trees.map((x, i) => tree(x, 0.8 + (i % 3) * 0.22)).join('')} />
+            <Fragment set:html={[6200, 6480, 6830, 7130].map((x, i) => turbine(x, 0.9 + (i % 2) * 0.25)).join('')} />
+            <Fragment set:html={factory()} />
+          </g>
+          <g data-part="plane" transform="translate(-900 170)"><g transform="scale(.8)" set:html={plane()} /></g>
+          <g transform={`translate(0 ${ground})`}>
+            <Fragment set:html={crane(scene.craneA.legs[0], scene.craneA.legs[1], scene.craneA.boom[0], scene.craneA.boom[1])} />
+            <Fragment set:html={crane(scene.craneB.legs[0], scene.craneB.legs[1], scene.craneB.boom[0], scene.craneB.boom[1])} />
+          </g>
+          {(['A', 'B'] as const).map((id) => (
+            <g data-part={`hoist${id}`} transform={`translate(${id === 'A' ? 1716 : 4970} 220)`}>
+              <path data-part={`cable${id}`} d="M24 0V-56M140 0V-56" stroke={paint.ink} stroke-width="3" />
+              <Fragment set:html={hoist} />
+            </g>
+          ))}
+          <g data-part="ship" transform={`translate(${scene.ship[0]} ${water})`} set:html={ship()} />
+          <rect x={quayA} y={water} width={quayB - quayA} height="95" fill={paint.sea} />
+          <path d={`M${quayA + 60} 530H${quayB}M${quayA} 562H${quayB}`} stroke="#4d98a2" stroke-width="4" stroke-dasharray="90 150" />
+          <path d={`M-400 ${ground}H${quayA}V600H-400zM${quayB} ${ground}H${width + 400}V600H${quayB}z`} fill="#5d757c" />
+          <path d={`M-400 ${ground}H${quayA}v10H-400zM${quayB} ${ground}H${width + 400}v10H${quayB}z`} fill="#dfe6e4" />
+          <path d={`M-400 545H${quayA - 30}M${scene.warehouse + 940} 545H${width + 400}`} stroke="#dfe6e4" stroke-width="5" stroke-dasharray="60 46" />
+          <path d={`M${quayB + 20} 496H${scene.warehouse}`} stroke="#33474e" stroke-width="10" stroke-dasharray="10 16" />
+          <g data-part="truck" transform={`translate(${scene.truck[0]} ${ground})`} set:html={truck()} />
+          <g data-part="train" transform={`translate(${scene.train[0]} ${ground})`} set:html={train()} />
+          <g data-part="box" transform={`translate(${scene.truck[0] + 8} ${ground - 110})`} set:html={container(0, 0)} />
+          <g data-part="van" transform={`translate(${scene.van[0]} ${ground})`} set:html={van()} />
+          <g transform={`translate(${scene.warehouse} ${ground})`} set:html={warehouse()} />
+          <g transform={`translate(${scene.shop} ${ground})`} set:html={shop()} />
+        </g>
+        <rect data-part="veil" x="0" y="-2000" width="6000" height="2600" fill="#0b2433" opacity="0" />
+      </svg>
+      <div class="hero wrap" data-part="hero">
+        <h1>We carry it the whole way.</h1>
+        <p>Road, sea, air and rail freight, customs and storage, arranged as one job. Follow the red box to see how.</p>
+        <div class="actions">
+          <a class="button" href="/quote">Get a quote</a>
+          <a class="button plain" href="#route">Plan a route</a>
+        </div>
+      </div>
+    </div>
+    <ol class="captions">
+      {legs.map((leg) => (
+        <li data-leg>
+          <h2>{leg.title}</h2>
+          <p>{leg.text}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<script>
+  import { startJourney } from '../scripts/journey.ts';
+  const root = document.querySelector<HTMLElement>('.journey');
+  if (root && !matchMedia('(prefers-reduced-motion: reduce)').matches) startJourney(root);
+</script>
+
+<style>
+  .view { position: relative; height: calc(100svh - var(--header)); min-height: 30rem; overflow: hidden; background: #f7e2c8; }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hero { position: relative; padding-top: clamp(1.75rem, 6vh, 4.5rem); }
+  .hero h1 { max-width: 15ch; }
+  .hero p { margin-top: 1.1rem; max-width: 46ch; font-size: clamp(1.05rem, 1.5vw, 1.25rem); }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+
+  .captions { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 2rem; padding: 3rem var(--gutter); }
+  .captions h2 { font-size: 1.5rem; }
+  .captions p { margin-top: 0.5rem; }
+
+  .live { height: 640vh; }
+  .live .stage { position: sticky; top: var(--header); }
+  .live .captions { position: absolute; inset: 0 0 auto; display: block; width: 100%; max-width: 82rem; margin-inline: auto; padding: clamp(1.25rem, 6vh, 4rem) var(--gutter); pointer-events: none; }
+  .live li { position: absolute; max-width: min(27rem, calc(100% - 2 * var(--gutter))); padding: 1.4rem 1.6rem 1.5rem; background: var(--paper); border-radius: 4px; opacity: 0; transform: translateY(0.6rem); }
+  .live li.on { opacity: 1; transform: none; transition: opacity 0.3s, transform 0.3s; }
+
+  .view :global(.lit) { transition: fill 0.6s; }
+  .view:global(.night) :global(.lit) { fill: #ffd76b; }
+  @media (prefers-reduced-motion: no-preference) {
+    .view :global(.blades) { animation: turn 9s linear infinite; }
+  }
+  @keyframes turn { to { transform: rotate(360deg); } }
+</style>

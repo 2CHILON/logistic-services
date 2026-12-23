@@ -1,0 +1,70 @@
+---
+import Base from '../layouts/Base.astro';
+import PalletFit from '../components/PalletFit.astro';
+import { services, type Service } from '../data/services.ts';
+import { border, paint, plane, ship, train, tree, truck, warehouse } from '../lib/artwork.ts';
+
+// Each picture stands on y = 0; `box` frames it.
+const art: Record<Service['id'], { box: string; svg: string; water?: boolean }> = {
+  road: { box: '-90 -220 460 280', svg: tree(-40, 1.2) + tree(325) + truck(true) },
+  sea: { box: '-70 -390 840 510', svg: ship(true), water: true },
+  air: { box: '-60 -230 450 275', svg: plane() },
+  rail: { box: '-60 -270 690 420', svg: tree(60, 1.3) + train(true) },
+  warehouse: { box: '-60 -440 1060 645', svg: warehouse() },
+  customs: { box: '-50 -280 620 377', svg: border() + truck(true) },
+};
+---
+<Base title="Services" description="Road, sea, air and rail freight, warehousing and customs clearance: what each is best for, what it includes and how long it takes.">
+  <div class="wrap page-head">
+    <h1>Six services, one booking</h1>
+    <p class="lead">Use one on its own or let us combine them. Times are typical and depend on the route and season.</p>
+  </div>
+
+  <div class="wrap">
+    {services.map((s) => {
+      const picture = art[s.id];
+      const [x, , w] = picture.box.split(' ').map(Number) as [number, number, number];
+      return (
+        <article id={s.id}>
+          <svg viewBox={picture.box} aria-hidden="true" class={s.id}>
+            <Fragment set:html={picture.svg} />
+            {picture.water && <rect x={x} y="0" width={w} height="200" fill={paint.sea} />}
+            {!picture.water && s.id !== 'air' && <rect x={x} y="0" width={w} height="300" fill="#5d757c" />}
+          </svg>
+          <div>
+            <h2>{s.name}</h2>
+            <p class="lead">{s.summary}</p>
+            <p>{s.detail}</p>
+            <ul>{s.includes.map((item) => <li>{item}</li>)}</ul>
+            <dl>
+              <div><dt>Typical time</dt><dd>{s.typicalTime}</dd></div>
+              <div><dt>Typical load</dt><dd>{s.typicalLoad}</dd></div>
+            </dl>
+          </div>
+        </article>
+      );
+    })}
+  </div>
+
+  <PalletFit />
+
+  <section class="wrap section">
+    <h2>Not sure which you need?</h2>
+    <p class="lead close">Tell us the two places and the date it has to arrive. We will suggest the cheapest way that makes it.</p>
+    <a class="button" href="/quote">Get a quote</a>
+  </section>
+</Base>
+
+<style>
+  article { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 5vw, 5rem); align-items: center; padding-block: clamp(2.5rem, 5vw, 4.5rem); border-top: 1px solid var(--line); }
+  svg { width: 100%; border-radius: 4px; background: #c4e3e8; }
+  .warehouse, .customs { background: #f7e2c8; }
+  article p { margin-top: 0.9rem; }
+  ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.45rem 1.5rem; margin-top: 1.4rem; }
+  li { padding-left: 1.4rem; background: linear-gradient(var(--cargo), var(--cargo)) 0 0.55em / 0.75rem 0.5rem no-repeat; }
+  dl { display: flex; flex-wrap: wrap; gap: 1rem 3rem; margin-top: 1.6rem; }
+  dt { font-size: 0.95rem; color: var(--ink-soft); }
+  dd { font-weight: 660; }
+  .close { margin-block: 1rem 1.75rem; }
+  @media (max-width: 55rem) { article { grid-template-columns: 1fr; } }
+</style>

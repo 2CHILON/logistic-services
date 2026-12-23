@@ -1,0 +1,97 @@
+---
+// "Will it fit?": counts pallets into containers and draws the floor plan.
+import { containers } from '../data/services.ts';
+---
+<section class="fit" id="fit" aria-labelledby="fit-title">
+  <div class="wrap section">
+    <div class="top">
+      <div>
+        <h2 id="fit-title">How many containers do you need?</h2>
+        <p class="lead">Count your pallets. This assumes one layer, not stacked, seen from above.</p>
+      </div>
+      <form>
+        <label for="count">Pallets: <output for="count">14</output></label>
+        <input id="count" name="count" type="range" min="1" max="60" value="14" />
+        <fieldset>
+          <legend>Pallet size</legend>
+          <label><input type="radio" name="size" value="euro" checked /> Euro, 120 × 80 cm</label>
+          <label><input type="radio" name="size" value="standard" /> Standard, 120 × 100 cm</label>
+        </fieldset>
+      </form>
+    </div>
+    <p class="answer" aria-live="polite"></p>
+    <div class="plan" aria-hidden="true" data-containers={JSON.stringify(containers)}></div>
+  </div>
+</section>
+
+<script>
+  type Size = 'euro' | 'standard';
+  type Container = { id: string; name: string; length: number } & Record<Size, number>;
+
+  const root = document.querySelector<HTMLElement>('.fit')!;
+  const form = root.querySelector('form')!;
+  const plan = root.querySelector<HTMLElement>('.plan')!;
+  const [small, large] = JSON.parse(plan.dataset.containers!) as [Container, Container];
+
+  /** Fewest containers, using a 20 ft for the remainder when it is enough. */
+  function pack(count: number, size: Size): Container[] {
+    const used: Container[] = Array(Math.floor(count / large[size])).fill(large);
+    const left = count % large[size];
+    if (left) used.push(left <= small[size] ? small : large);
+    return used;
+  }
+
+  function update() {
+    const data = new FormData(form);
+    const count = Number(data.get('count'));
+    const size = data.get('size') as Size;
+    form.querySelector('output')!.textContent = String(count);
+
+    const used = pack(count, size);
+    const tally = [large, small]
+      .map((c) => [used.filter((u) => u === c).length, c.name] as const)
+      .filter(([n]) => n)
+      .map(([n, name]) => `${n} × ${name}`);
+    const spare = used.reduce((sum, c) => sum + c[size], 0) - count;
+    root.querySelector('.answer')!.textContent =
+      `${tally.join(' and ')}, ${spare ? `with floor space for ${spare} more` : 'with the floor full'}.`;
+
+    let left = count;
+    plan.replaceChildren(...used.map((c) => {
+      const box = document.createElement('div');
+      box.className = 'box';
+      box.style.setProperty('--length', String(c.length));
+      box.style.setProperty('--columns', String(Math.ceil(c[size] / 2)));
+      for (let i = 0; i < c[size]; i++) {
+        const slot = document.createElement('i');
+        if (left-- > 0) slot.className = 'full';
+        box.append(slot);
+      }
+      return box;
+    }));
+  }
+  form.addEventListener('input', update);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  update();
+</script>
+
+<style>
+  .fit { background: var(--panel); }
+  .top { display: grid; grid-template-columns: 1fr minmax(18rem, 26rem); gap: 2rem clamp(2rem, 6vw, 6rem); }
+  .lead { margin-top: 1rem; }
+  form { display: grid; gap: 0.75rem; align-content: start; }
+  output { font-size: 1.6rem; font-weight: 720; font-variant-numeric: tabular-nums; }
+  fieldset { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
+  legend { margin-bottom: 0.5rem; }
+  fieldset label { display: flex; align-items: center; gap: 0.6rem; font-weight: 450; }
+  .answer { margin-block: 2.5rem 1.25rem; font-size: clamp(1.2rem, 2vw, 1.5rem); font-weight: 680; }
+  .plan { display: flex; flex-wrap: wrap; gap: 1rem; min-height: 9rem; align-content: start; }
+  .plan :global(.box) {
+    display: grid; grid-template-columns: repeat(var(--columns), 1fr); grid-template-rows: 1fr 1fr; gap: 4px;
+    width: calc(var(--length) / 12.03 * min(100%, 36rem)); aspect-ratio: var(--length) / 2.6; padding: 6px;
+    background: #fff; border: 4px solid var(--ink); border-right-style: dashed;
+  }
+  .plan :global(i) { background: #dbe3e2; }
+  .plan :global(i.full) { background: #d8402a; box-shadow: inset 0 0 0 2px #a92d1b; }
+  @media (max-width: 50rem) { .top { grid-template-columns: 1fr; } }
+</style>

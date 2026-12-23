@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import { container, crane } from '../lib/artwork.ts';
+---
+<Base title="Page not found">
+  <div class="wrap section grid">
+    <div>
+      <h1>This page went to the wrong port</h1>
+      <p class="lead">The address may be mistyped, or the page has moved.</p>
+      <a class="button" href="/">Go to the home page</a>
+    </div>
+    <svg viewBox="0 -420 620 440" aria-hidden="true">
+      <Fragment set:html={crane(80, 300, 30, 590)} />
+      <path d="M410 -308 402 -200M526 -308 530 -200" stroke="#12303a" stroke-width="3" />
+      <g transform="rotate(-7 466 -160)" set:html={container(384, -200)} />
+      <path d="M0 0h620v20H0z" fill="#5d757c" />
+    </svg>
+  </div>
+</Base>
+
+<style>
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; }
+  .lead { margin-block: 1.25rem 1.75rem; }
+  @media (max-width: 50rem) { .grid { grid-template-columns: 1fr; } }
+</style>
